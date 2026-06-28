@@ -1,5 +1,6 @@
 const admin = require('../config/firebase');
 const supabase = require('../config/supabase');
+const { isFounderEmail, tierForEmail } = require('../config/founderAccess');
 
 const DEV_MODE = !process.env.FIREBASE_PROJECT_ID ||
   process.env.FIREBASE_PROJECT_ID === 'your-project-id';
@@ -43,13 +44,21 @@ module.exports = async function authMiddleware(req, res, next) {
           firebase_uid: decoded.uid,
           email: decoded.email,
           name: decoded.name || decoded.email?.split('@')[0],
-          tier: 'free_trial',
+          tier: tierForEmail(decoded.email),
           trial_ends_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
           ats_scans_used: 0,
         })
         .select()
         .single();
       user = newUser;
+    } else if (isFounderEmail(user.email) && user.tier !== 'premium') {
+      const { data: updatedUser } = await supabase
+        .from('users')
+        .update({ tier: 'premium', updated_at: new Date().toISOString() })
+        .eq('id', user.id)
+        .select()
+        .single();
+      user = updatedUser || { ...user, tier: 'premium' };
     }
 
     req.user = user;
