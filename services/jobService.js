@@ -19,7 +19,7 @@ async function searchJobs(role, location = 'Toronto, Canada', remote = false) {
     return response.data.data || [];
   } catch (err) {
     console.error('Job search error:', err.message);
-    return getMockJobs(role, location);
+    return getLiveSearchJobs(role, location, remote);
   }
 }
 
@@ -83,12 +83,50 @@ Return JSON:
   }).sort((a, b) => b.matchPct - a.matchPct);
 }
 
-// Fallback mock data when API not available
-function getMockJobs(role, location) {
+function getLiveSearchJobs(role, location, remote = false) {
+  const query = encodeURIComponent(`${role} jobs ${location}${remote ? ' remote' : ''}`);
+  const roleQuery = encodeURIComponent(role);
+  const locationQuery = encodeURIComponent(location);
   return [
-    { job_id: '1', job_title: `Junior ${role}`, employer_name: 'Shopify', job_city: 'Toronto', job_country: 'Canada', job_is_remote: false, job_min_salary: 75000, job_max_salary: 90000, job_description: 'We are looking for a talented developer...', job_apply_link: 'https://shopify.com/careers', job_posted_at_datetime_utc: new Date().toISOString() },
-    { job_id: '2', job_title: role, employer_name: 'RBC', job_city: 'Toronto', job_country: 'Canada', job_is_remote: false, job_min_salary: 80000, job_max_salary: 100000, job_description: 'Join our engineering team...', job_apply_link: 'https://rbc.com/careers', job_posted_at_datetime_utc: new Date().toISOString() },
-    { job_id: '3', job_title: `${role} I`, employer_name: 'Loblaw Digital', job_city: 'Toronto', job_country: 'Canada', job_is_remote: true, job_min_salary: 70000, job_max_salary: 85000, job_description: 'Remote-first engineering position...', job_apply_link: 'https://loblawdigital.com/careers', job_posted_at_datetime_utc: new Date().toISOString() },
+    {
+      job_id: `indeed-${location}`,
+      job_title: `${role} jobs in ${location}`,
+      employer_name: 'Indeed live search',
+      job_city: location,
+      job_country: '',
+      job_is_remote: remote,
+      job_min_salary: null,
+      job_max_salary: null,
+      job_description: `Live search results for ${role} roles in ${location}. Open the link to see current postings.`,
+      job_apply_link: `https://www.indeed.com/jobs?q=${roleQuery}&l=${locationQuery}${remote ? '&remotejob=1' : ''}`,
+      job_posted_at_datetime_utc: new Date().toISOString(),
+    },
+    {
+      job_id: `linkedin-${location}`,
+      job_title: `${role} openings near ${location}`,
+      employer_name: 'LinkedIn Jobs live search',
+      job_city: location,
+      job_country: '',
+      job_is_remote: remote,
+      job_min_salary: null,
+      job_max_salary: null,
+      job_description: `LinkedIn live search for ${role} opportunities near ${location}.`,
+      job_apply_link: `https://www.linkedin.com/jobs/search/?keywords=${roleQuery}&location=${locationQuery}${remote ? '&f_WT=2' : ''}`,
+      job_posted_at_datetime_utc: new Date().toISOString(),
+    },
+    {
+      job_id: `google-${location}`,
+      job_title: `${role} hiring pages`,
+      employer_name: 'Google Jobs search',
+      job_city: location,
+      job_country: '',
+      job_is_remote: remote,
+      job_min_salary: null,
+      job_max_salary: null,
+      job_description: `Google job search for fresh ${role} postings in ${location}.`,
+      job_apply_link: `https://www.google.com/search?q=${query}`,
+      job_posted_at_datetime_utc: new Date().toISOString(),
+    },
   ];
 }
 
